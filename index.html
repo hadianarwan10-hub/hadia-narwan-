@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog & Portfolio Frontend</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 750px;
+      margin: 30px auto;
+      padding: 0 16px;
+      background-color: #fff5f8;
+      color: #222;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    input, textarea, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #d63384;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background-color: #b0256a;
+    }
+    .blog-item {
+      border-bottom: 1px solid #eee;
+      padding: 10px 0;
+    }
+    .msg {
+      font-size: 14px;
+      color: #0f5132;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h2>Blog & Portfolio Connection</h2>
+
+  <!-- Register -->
+  <div class="card">
+    <h3>Register</h3>
+    <input id="regName" type="text" placeholder="Name" />
+    <input id="regEmail" type="email" placeholder="Email" />
+    <input id="regPassword" type="password" placeholder="Password" />
+    <button onclick="registerUser()">Register</button>
+    <p id="regMsg" class="msg"></p>
+  </div>
+
+  <!-- Login -->
+  <div class="card">
+    <h3>Login</h3>
+    <input id="loginEmail" type="email" placeholder="Email" />
+    <input id="loginPassword" type="password" placeholder="Password" />
+    <button onclick="loginUser()">Login</button>
+    <p id="loginMsg" class="msg"></p>
+  </div>
+
+  <!-- Create & View Blogs -->
+  <div class="card">
+    <h3>Create Blog Post</h3>
+    <input id="blogTitle" type="text" placeholder="Blog Title" />
+    <textarea id="blogContent" rows="4" placeholder="Blog Content..."></textarea>
+    <button onclick="createBlog()">Publish Blog</button>
+    <p id="blogMsg" class="msg"></p>
+
+    <h3>Published Blogs</h3>
+    <div id="blogsList"></div>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:3000";
+    let currentUser = null;
+
+    async function registerUser() {
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+      const msgEl = document.getElementById("regMsg");
+
+      msgEl.textContent = "Sending...";
+
+      try {
+        const res = await fetch(API_URL + "/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email, password })
+        });
+
+        const data = await res.json();
+        msgEl.textContent = data.message || "Done!";
+      } catch (err) {
+        msgEl.textContent = "Cannot connect to server (check if node server.js is running).";
+      }
+    }
+
+    async function loginUser() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const msgEl = document.getElementById("loginMsg");
+
+      msgEl.textContent = "Logging in...";
+
+      try {
+        const res = await fetch(API_URL + "/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+        msgEl.textContent = data.message || "Done!";
+        if (res.ok && data.user) {
+          currentUser = data.user.name;
+        }
+      } catch (err) {
+        msgEl.textContent = "Cannot connect to server (check if node server.js is running).";
+      }
+    }
+async function createBlog() {
+      const title = document.getElementById("blogTitle").value.trim();
+      const content = document.getElementById("blogContent").value.trim();
+      const msgEl = document.getElementById("blogMsg");
+
+      msgEl.textContent = "Publishing...";
+
+      try {
+        const res = await fetch(API_URL + "/api/blogs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            content,
+            author: currentUser || "Anonymous"
+          })
+        });
+
+        const data = await res.json();
+        msgEl.textContent = data.message || "Done!";
+
+        if (res.ok) {
+          document.getElementById("blogTitle").value = "";
+          document.getElementById("blogContent").value = "";
+          loadBlogs();
+        }
+      } catch (err) {
+        msgEl.textContent = "Cannot connect to server (check if node server.js is running).";
+      }
+    }
+
+    async function loadBlogs() {
+      const container = document.getElementById("blogsList");
+      try {
+        const res = await fetch(API_URL + "/api/blogs");
+        const blogs = await res.json();
+
+        if (!blogs.length) {
+          container.innerHTML = "<p>No blogs yet.</p>";
+          return;
+        }
+
+        container.innerHTML = blogs
+          .map(function (b) {
+            return (
+              '<div class="blog-item">' +
+              "<h4>" + b.title + "</h4>" +
+              "<p>" + b.content + "</p>" +
+              "<small>By: " + b.author + "</small>" +
+              "</div>"
+            );
+          })
+          .join("");
+      } catch (err) {
+        container.innerHTML = "<p>Server is offline.</p>";
+      }
+    }
+
+    loadBlogs();
+  </script>
+</body>
+</html>
